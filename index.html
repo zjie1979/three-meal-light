@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="./icons/icon.svg" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=20261212a" />
     <title>三餐九选</title>
     <style data-app-zoom-lock>
       html {
@@ -40,7 +40,6 @@
     </style>
     <script data-app-zoom-lock>
       (function () {
-        var lastTouchEnd = 0;
         var preventZoom = function (event) {
           event.preventDefault();
         };
@@ -48,13 +47,6 @@
         document.addEventListener("gesturestart", preventZoom, { passive: false });
         document.addEventListener("gesturechange", preventZoom, { passive: false });
         document.addEventListener("gestureend", preventZoom, { passive: false });
-        document.addEventListener("touchend", function (event) {
-          var now = Date.now();
-          if (now - lastTouchEnd <= 300) {
-            event.preventDefault();
-          }
-          lastTouchEnd = now;
-        }, { passive: false });
       })();
     </script>
   </head>
@@ -82,7 +74,7 @@
               </div>
             </div>
             <div class="progress-ring nine-ring" aria-label="本轮完成进度">
-              <div><strong id="roundProgressNumber">9</strong><span>顿一轮</span></div>
+              <div><strong id="roundProgressNumber">0</strong><span>已记 / 9 顿</span></div>
             </div>
           </section>
 
@@ -132,7 +124,7 @@
 
         <section class="view" data-view="recipes" aria-label="食谱库">
           <div class="page-heading"><span class="eyebrow">食谱库</span><h1>300卡内低卡食谱</h1><p>整理小红书来源和小红书同款低卡餐，点食谱查看整理后的9格详情。</p></div>
-          <div class="recipe-source-tabs" id="recipeSourceTabs" aria-label="食谱来源"></div>
+          <input id="recipeSearch" placeholder="搜索全部食谱或食材" aria-label="搜索全部食谱" type="search" autocomplete="off"><div class="recipe-source-tabs" id="recipeSourceTabs" aria-label="食谱来源"></div>
           <div class="recipe-series-tabs" id="recipeSeriesTabs" aria-label="食谱系列"></div>
           <div class="recipe-count" id="recipeCount"></div>
           <div class="recipe-list" id="recipeList"></div>
@@ -192,7 +184,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
     <noscript>请开启 JavaScript 后使用三餐九选。</noscript>
-    <script src="./recipes.js"></script>
-    <script src="./app.js" defer></script>
+    <script src="./recipes.js?v=20261212a"></script>
+    <script src="./app.js?v=20261212a" defer></script>
   </body>
 </html>

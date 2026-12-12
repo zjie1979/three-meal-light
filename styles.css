@@ -296,3 +296,52 @@ fieldset legend { margin-bottom: 10px; font-size: 12px; font-weight: 800; }
   body { padding: 18px 0; }
   .app-shell { border-radius: 32px; background: rgba(247,243,233,.72); box-shadow: 0 20px 70px rgba(30,70,56,.12); }
 }
+
+ .brand .brand-mark,.template-card .template-emoji{display:grid;place-items:center}
+ .app-shell{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(90px + var(--safe-bottom))}
+ .topbar{padding:3px 1px 12px}
+ .hero-card{min-height:0;padding:16px 17px;border-radius:22px;box-shadow:0 8px 18px #184c3017}
+ .hero-card h1{font-size:21px}
+ .hero-card p{margin-top:6px;font-size:12px}
+ .hero-stats{margin-top:8px;font-size:12px}
+ .nine-ring{flex-basis:80px;height:80px;width:80px;background:conic-gradient(#ffce73 calc(var(--progress) * 1%),#ffffff40 0)}
+ .nine-ring::before{width:84%;height:84%}
+ .round-progress-track{margin:10px 2px;height:6px}
+ [data-view=checkin] .section-heading{margin:12px 0}
+ [data-view=checkin] .section-heading .eyebrow{display:none}
+ [data-view=checkin] .section-heading h2{font-size:16px}
+ .checkin-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .checkin-grid .checkin-card{min-height:0;height:clamp(116px,15dvh,148px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:9px;border-radius:17px;overflow:hidden}
+ .checkin-card .template-emoji{width:34px;height:34px;border-radius:12px;margin:0;flex:none}
+ .checkin-card b{font-size:13px;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+ .checkin-card>span:not(.template-emoji){font-size:11px;-webkit-line-clamp:2;overflow-wrap:anywhere}
+ .check-label{display:none}
+ .checkin-card.is-checked{background:#daf0e4}
+ .round-actions{margin-top:12px}
+ .round-actions button{font-size:14px}
+ #recipeSearch{width:100%;padding:12px 14px;border-radius:14px;background:white;border:1px solid var(--line);margin-bottom:12px;font-size:16px}
+ .history-detail details{font-size:13px;color:var(--green);margin:6px 0}
+ .history-detail summary{cursor:pointer}
+ [hidden]{display:none!important}
+ @media(max-height:750px){
+ .hero-card{padding:11px 13px}
+ .hero-card p,.round-progress-track{display:none}
+ .nine-ring{width:66px;height:66px;flex-basis:66px}
+ .checkin-grid .checkin-card{height:clamp(90px,16dvh,112px);gap:4px;padding:7px}
+ .checkin-card .template-emoji{height:28px;width:28px;font-size:17px}
+ .topbar{padding-bottom:7px}
+ [data-view=checkin] .section-heading{margin:7px 0}
+ .round-actions{margin-top:7px}
+ }
+ @media(max-height:610px){
+ [data-view=checkin] .section-heading{display:none}
+ .checkin-grid{margin-top:7px;gap:5px}
+ .hero-stats{margin-top:2px}
+ .checkin-card>span:not(.template-emoji){-webkit-line-clamp:1}
+ .hero-card h1{font-size:17px}
+ .hero-card{padding:7px 12px}
+ }
+
+.toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;pointer-events:none}
+
+#saveWarning{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;background:#ffe9cd;padding:12px 15px;color:#713203;text-align:center;font-size:14px;z-index:99999}

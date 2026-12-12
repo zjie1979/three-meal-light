@@ -7,13 +7,37 @@
     { id: "meal-1", emoji: "🥔", name: "土豆", foods: "蒸土豆、烤土豆或少油土豆块", tip: "当主食吃，别再叠加太多米饭面条。" },
     { id: "meal-2", emoji: "🥣", name: "酸奶+燕麦", foods: "无糖酸奶，可以加少量水果或燕麦", tip: "优先选无糖，太甜的酸奶按甜品看。" },
     { id: "meal-3", emoji: "🐔", name: "鸡胸肉", foods: "鸡胸肉、鸡腿去皮或低油鸡肉", tip: "蛋白质够了，饱腹会更稳。" },
-    { id: "meal-4", emoji: "🥚", name: "豆腐干", foods: "水煮蛋、蒸蛋或少油煎蛋", tip: "简单好执行，一餐配1到2个就够用。" },
+    { id: "meal-4", emoji: "🥢", name: "豆腐干", foods: "原味豆腐干、凉拌豆干或炒豆干", tip: "可在自定义里写下常吃的做法。" },
     { id: "meal-5", emoji: "🌽", name: "玉米红薯", foods: "玉米、红薯、南瓜等粗粮主食", tip: "这类也算主食，份量适中就行。" },
     { id: "meal-6", emoji: "🥬", name: "蔬菜沙拉/汁", foods: "青菜、番茄、黄瓜、菌菇等", tip: "用来补体积和饱腹，不要只吃菜。" },
     { id: "meal-7", emoji: "🐟", name: "鱼虾牛肉", foods: "鱼、虾、瘦牛肉或豆腐", tip: "换着吃，别把一餐弄得太复杂。" },
-    { id: "meal-8", emoji: "🥖", name: "馒头/面包", foods: "苹果、橙子、莓果等一小份水果", tip: "完整水果可以，果汁不算。" },
-    { id: "meal-9", emoji: "🍚", name: "香蕉", foods: "正常吃一小份饭菜，少油少汤", tip: "外食时就选这一项，吃到七八分饱。" }
+    { id: "meal-8", emoji: "🥖", name: "馒头/面包", foods: "馒头、全麦面包或欧包", tip: "可以在自定义里写上面包的种类。" },
+    { id: "meal-9", emoji: "🍌", name: "香蕉", foods: "香蕉、香蕉切片或香蕉酸奶", tip: "可按实际搭配修改卡片。" }
   ];
+  // Only update exact matches for the mismatched default cards.
+  const OLD_CARDS = {
+    "meal-4": {
+      "id": "meal-4",
+      "emoji": "🥚",
+      "name": "豆腐干",
+      "foods": "水煮蛋、蒸蛋或少油煎蛋",
+      "tip": "简单好执行，一餐配1到2个就够用。"
+    },
+    "meal-8": {
+      "id": "meal-8",
+      "emoji": "🥖",
+      "name": "馒头/面包",
+      "foods": "苹果、橙子、莓果等一小份水果",
+      "tip": "完整水果可以，果汁不算。"
+    },
+    "meal-9": {
+      "id": "meal-9",
+      "emoji": "🍚",
+      "name": "香蕉",
+      "foods": "正常吃一小份饭菜，少油少汤",
+      "tip": "外食时就选这一项，吃到七八分饱。"
+    }
+  };
   const LEGACY_DEFAULT_TEMPLATE_NAMES = [
     "控糖早餐", "高蛋白早餐", "轻食早餐", "家常均衡餐", "清爽蒸煮餐",
     "外卖减负餐", "面食搭配餐", "火锅聪明餐", "自由满足餐"
@@ -53,6 +77,7 @@
     }
   });
 
+  let storageUnreadable = false;
   let state = loadState();
   let activeTemplateId = null;
   let activeRecipeSource = "";
@@ -117,14 +142,16 @@
     };
   }
 
-  function normalizeTemplates(savedTemplates) {
+  function normalizeTemplates(savedTemplates, legacy = false, preset = false) {
     return DEFAULT_TEMPLATES.map((fallback, index) => {
       const saved = Array.isArray(savedTemplates)
         ? savedTemplates.find((item) => item?.id === fallback.id) || savedTemplates[index]
         : null;
       const previous = PREVIOUS_DEFAULT_TEMPLATES[index];
       const wasPreviousDefault = previous && saved?.name === previous.name && saved?.foods === previous.foods;
-      const wasLegacyDefault = !saved || LEGACY_DEFAULT_TEMPLATE_NAMES.includes(saved.name) || wasPreviousDefault;
+      const old = OLD_CARDS[fallback.id];
+      const unchanged = !preset && old && saved && Object.entries(old).every(([key, value]) => saved[key] === value);
+      const wasLegacyDefault = !saved || unchanged || (legacy && (LEGACY_DEFAULT_TEMPLATE_NAMES.includes(saved.name) || wasPreviousDefault));
       const source = wasLegacyDefault ? fallback : { ...fallback, ...saved };
       return normalizeTemplateItem(source, fallback);
     });
@@ -136,13 +163,13 @@
       id: String(preset?.id || `custom-${Date.now()}-${index}`).slice(0, 40),
       name: String(preset?.name || `我的模板${index + 1}`).slice(0, 16),
       createdAt: preset?.createdAt || new Date().toISOString(),
-      templates: normalizeTemplates(preset?.templates)
+      templates: normalizeTemplates(preset?.templates, false, true)
     }));
   }
 
   function migrateLegacy(saved) {
     const next = defaultState();
-    next.templates = normalizeTemplates(saved?.templates);
+    next.templates = normalizeTemplates(saved?.templates, true);
     next.customPresets = normalizeCustomPresets(saved?.customPresets);
     const doneRecords = [];
     Object.entries(saved?.days || {}).sort().forEach(([date, day]) => {
@@ -167,7 +194,7 @@
           : [];
         return {
           version: 5,
-          templates: normalizeTemplates(saved.templates),
+          templates: normalizeTemplates(saved.templates, saved.version < 5),
           customPresets: normalizeCustomPresets(saved.customPresets),
           loop: {
             roundsCompleted: Math.max(0, Number(saved.loop.roundsCompleted) || 0),
@@ -179,13 +206,34 @@
       }
       return migrateLegacy(saved);
     } catch {
+      storageUnreadable = true;
+      showStorageWarning("无法读取原记录，已暂停保存。请保留网站数据，重新打开后重试。");
       return defaultState();
     }
   }
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
+  function showStorageWarning(message) {
+    let alertBox = document.querySelector("#saveWarning");
+    if (!alertBox) {
+      alertBox = document.createElement("div");
+      alertBox.id = "saveWarning";
+      alertBox.setAttribute("role", "alert");
+      document.body.appendChild(alertBox);
+    }
+    alertBox.textContent = message;
+   }
+
+   function saveState() {
+    if (storageUnreadable) return false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.querySelector("#saveWarning")?.remove();
+      return true;
+    } catch {
+      showStorageWarning("本次改动未保存。请检查设备可用空间或浏览器设置。");
+      return false;
+    }
+   }
 
   function escapeHtml(value) {
     return String(value || "")
@@ -207,19 +255,23 @@
   function renderCheckin() {
     const count = checkedCount();
     const progress = Math.round((count / 9) * 100);
-    refs.roundTitle.textContent = count === 0 ? "这一轮从第一顿开始" : count === 8 ? "还差1顿完成一轮" : `这一轮已完成${count}顿`;
+    refs.roundTitle.textContent = count === 0 ? "选一顿，开始记录" : count === 8 ? "还差1顿完成一轮" : `这一轮已完成${count}顿`;
     refs.roundMessage.textContent = count === 0
-      ? "直接点下面的卡片打卡。9顿打完，自动算1轮。"
-      : "继续点没有完成的卡片；点错了也可以再点一次取消。";
+      ? "任选一张卡，记满 9 顿自动进入下一轮。"
+      : "点亮一张卡记一顿，再点一次取消。";
     refs.currentRoundText.textContent = `第 ${state.loop.currentRound} 轮`;
     refs.roundProgressText.textContent = `${count} / 9 顿`;
     refs.roundProgressBar.style.width = `${progress}%`;
+    $("#roundProgressNumber").textContent = count;
+    $(".nine-ring").style.setProperty("--progress",progress);
+    $("#undoLastButton").disabled = !count && !canRestore();
+    $("#undoLastButton").textContent = count || !canRestore() ? "撤销上一顿" : "撤销第 9 顿";
     refs.roundsCompleted.textContent = state.loop.roundsCompleted;
 
     refs.checkinGrid.innerHTML = state.templates.map((template, index) => {
       const isChecked = state.loop.checkedIds.includes(template.id);
       return `
-        <button class="template-card checkin-card tone-${index + 1} ${isChecked ? "is-checked" : ""}" type="button" data-check-meal="${template.id}" aria-label="${isChecked ? "取消" : "打卡"}第${index + 1}顿 ${escapeHtml(template.name)}">
+        <button class="template-card checkin-card tone-${index + 1} ${isChecked ? "is-checked" : ""}" type="button" data-check-meal="${template.id}" aria-pressed="${isChecked}" aria-label="${isChecked ? "取消" : "打卡"}第${index + 1}顿 ${escapeHtml(template.name)}">
           <span class="template-emoji" aria-hidden="true">${escapeHtml(template.emoji)}</span>
           <b>${index + 1}. ${escapeHtml(template.name)}</b>
           <span>${escapeHtml(template.foods)}</span>
@@ -311,7 +363,9 @@
       ? state.loop.events.slice(0, 30).map((event) => `
         <article class="history-item">
           <div class="history-date"><strong>${event.round}</strong><span>第${event.round}轮</span></div>
-          <div class="history-detail"><strong>完成1轮</strong><span>${escapeHtml(formatDateTime(event.completedAt))}</span></div>
+          <div class="history-detail"><strong>完成1轮</strong><span>${escapeHtml(formatDateTime(event.completedAt))}</span>
+            ${Array.isArray(event.names) ? `<details><summary>查看这 9 顿</summary>${event.names.map(escapeHtml).join("、")}</details>` : ""}
+          </div>
           <div class="history-dots" aria-label="完成9顿">${Array.from({ length: 3 }, () => '<i class="is-done"></i>').join("")}</div>
         </article>`).join("")
       : '<div class="empty-state">还没有完成一轮。<br />点满9顿后，这里会记录完成时间。</div>';
@@ -346,7 +400,12 @@
   function completeRound() {
     const completedRound = state.loop.currentRound;
     state.loop.roundsCompleted += 1;
-    state.loop.events.unshift({ round: completedRound, completedAt: new Date().toISOString() });
+    state.loop.events.unshift({
+      round: completedRound,
+      completedAt: new Date().toISOString(),
+      ids: [...state.loop.checkedIds],
+      names: state.loop.checkedIds.map(id => templateFor(id).name)
+    });
     state.loop.events = state.loop.events.slice(0, 80);
     state.loop.currentRound = state.loop.roundsCompleted + 1;
     state.loop.checkedIds = [];
@@ -355,7 +414,24 @@
     celebrate(`第${completedRound}轮完成，已累计 ${state.loop.roundsCompleted} 轮`);
   }
 
+  function canRestore() {
+    const event = state.loop.events[0];
+    return !checkedCount() && event && event.round === state.loop.roundsCompleted &&
+      event.ids?.length === 9 && event.ids.every((id,i) => templateFor(id)?.name === event.names?.[i]);
+  }
+
   function undoLastMeal() {
+    if (canRestore()) {
+      if (!confirm("撤销上一轮第 9 顿？前 8 顿会保留。")) return;
+      const last = state.loop.events.shift();
+      state.loop.roundsCompleted--;
+      state.loop.currentRound = last.round;
+      state.loop.checkedIds = last.ids.slice(0,8);
+      saveState();
+      renderAll();
+      showToast("已恢复前 8 顿");
+      return;
+    }
     const lastId = state.loop.checkedIds.at(-1);
     if (!lastId) {
       showToast("这一轮还没有打卡");
@@ -444,7 +520,11 @@
     const sourceRecipes = recipeLibrary.filter((recipe) => recipe.sourceApp === activeRecipeSource);
     const seriesNames = [...new Set(sourceRecipes.map((recipe) => recipe.series || "其他"))];
     if (!seriesNames.includes(activeRecipeSeries)) activeRecipeSeries = seriesNames[0] || "";
-    const visibleRecipes = sourceRecipes.filter((recipe) => (recipe.series || "其他") === activeRecipeSeries);
+    const query = $("#recipeSearch").value.trim().toLowerCase();
+    refs.recipeSourceTabs.hidden = refs.recipeSeriesTabs.hidden = Boolean(query);
+    const visibleRecipes = query
+      ? recipeLibrary.filter(recipe => JSON.stringify(recipe).toLowerCase().includes(query))
+      : sourceRecipes.filter((recipe) => (recipe.series || "其他") === activeRecipeSeries);
 
     refs.recipeSourceTabs.innerHTML = recipeSources.map((source) => `
       <button class="recipe-chip ${source.id === activeRecipeSource ? "is-active" : ""}" type="button" data-recipe-source="${source.id}">
@@ -454,7 +534,7 @@
       const count = sourceRecipes.filter((recipe) => (recipe.series || "其他") === series).length;
       return `<button class="recipe-chip ${series === activeRecipeSeries ? "is-active" : ""}" type="button" data-recipe-series="${escapeHtml(series)}">${escapeHtml(series)} ${count}</button>`;
     }).join("");
-    refs.recipeCount.textContent = `${recipeSources.find((source) => source.id === activeRecipeSource)?.name || ""} / ${activeRecipeSeries}：${visibleRecipes.length} 个食谱`;
+    refs.recipeCount.textContent = query ? `全部来源 · ${visibleRecipes.length} 个结果` : `${recipeSources.find((source) => source.id === activeRecipeSource)?.name || ""} / ${activeRecipeSeries}：${visibleRecipes.length} 个食谱`;
     refs.recipeList.innerHTML = visibleRecipes.map((recipe) => `
       <button class="recipe-card" type="button" data-open-recipe="${recipe.id}">
         <span>${escapeHtml(recipe.sourceLabel)} · ${escapeHtml(recipe.series)}</span>
@@ -858,6 +938,7 @@
 
   function bindEvents() {
     lockViewportScale();
+    $("#recipeSearch").addEventListener("input",renderRecipes);
     $$(".nav-item").forEach((button) => button.addEventListener("click", () => navigateTo(button.dataset.target)));
     $("#undoLastButton").addEventListener("click", undoLastMeal);
     $("#resetRoundButton").addEventListener("click", resetCurrentRound);
@@ -878,15 +959,9 @@
   }
 
   function lockViewportScale() {
-    let lastTouchEnd = 0;
     document.addEventListener("gesturestart", (event) => event.preventDefault(), { passive: false });
     document.addEventListener("gesturechange", (event) => event.preventDefault(), { passive: false });
     document.addEventListener("gestureend", (event) => event.preventDefault(), { passive: false });
-    document.addEventListener("touchend", (event) => {
-      const now = Date.now();
-      if (now - lastTouchEnd <= 350) event.preventDefault();
-      lastTouchEnd = now;
-    }, { passive: false });
   }
 
   saveState();
